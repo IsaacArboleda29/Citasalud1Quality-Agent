@@ -1,0 +1,141 @@
+openapi: 3.0.3
+info:
+  title: CitaSalud - Reserva de Citas API
+  description: >
+    Contrato API-First para la funcionalidad de reserva de citas en línea
+    (US-01, épica E-01). Fuente única de verdad usada por openapi-generator
+    para producir las interfaces de controlador y los DTOs del servicio.
+  version: "1.0.0"
+tags:
+  - name: Disponibilidad
+    description: Consulta de médicos, fechas y franjas horarias disponibles
+  - name: Citas
+    description: Reserva y confirmación de citas médicas
+paths:
+  /medicos/{medicoId}/franjas:
+    get:
+      tags: [Disponibilidad]
+      operationId: listarFranjasDisponibles
+      summary: Lista las franjas horarias disponibles de un médico para una fecha
+      parameters:
+        - name: medicoId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: fecha
+          in: query
+          required: true
+          description: Fecha (ISO 8601) para la cual se consultan franjas disponibles
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: Franjas horarias del médico para la fecha solicitada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FranjaHoraria"
+        "404":
+          description: Médico no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /citas:
+    post:
+      tags: [Citas]
+      operationId: reservarCita
+      summary: Confirma la reserva de una cita sobre una franja horaria disponible
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SolicitudReservaCita"
+      responses:
+        "201":
+          description: Cita confirmada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cita"
+        "409":
+          description: >
+            La franja horaria seleccionada ya no está disponible (fue reservada
+            por otro paciente antes de esta confirmación)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Datos de la solicitud inválidos (franja inexistente o vencida)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  schemas:
+    FranjaHoraria:
+      type: object
+      required: [id, medicoId, fecha, horaInicio, horaFin, estado]
+      properties:
+        id:
+          type: string
+          format: uuid
+        medicoId:
+          type: string
+          format: uuid
+        fecha:
+          type: string
+          format: date
+        horaInicio:
+          type: string
+          format: time
+        horaFin:
+          type: string
+          format: time
+        estado:
+          type: string
+          enum: [DISPONIBLE, OCUPADA]
+    SolicitudReservaCita:
+      type: object
+      required: [pacienteId, franjaHorariaId]
+      properties:
+        pacienteId:
+          type: string
+          format: uuid
+        franjaHorariaId:
+          type: string
+          format: uuid
+    Cita:
+      type: object
+      required: [id, pacienteId, franjaHorariaId, estado, creadaEn]
+      properties:
+        id:
+          type: string
+          format: uuid
+        pacienteId:
+          type: string
+          format: uuid
+        franjaHorariaId:
+          type: string
+          format: uuid
+        estado:
+          type: string
+          enum: [CONFIRMADA]
+        creadaEn:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string

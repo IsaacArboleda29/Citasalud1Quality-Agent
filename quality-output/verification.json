@@ -1,0 +1,99 @@
+{
+  "proyecto": "citaSalud1-service",
+  "version": "0.0.1-SNAPSHOT",
+  "fecha": "2026-07-05",
+  "commit": "desconocido (el directorio del proyecto no es un repositorio git: 'git rev-parse --short HEAD' devolvio 'fatal: not a git repository')",
+  "tests": {
+    "comando": "./gradlew clean test jacocoTestReport (JAVA_HOME=C:/Users/Isaac/.jdks/ms-25.0.3)",
+    "passed": 29,
+    "total": 29,
+    "coverage": 98.3,
+    "coverage_fuente": "build/reports/jacoco/test/html/index.html (el proyecto sigue sin generar build/reports/jacoco/test/jacocoTestReport.xml; jacocoTestReport solo tiene habilitado el formato HTML en este build.gradle, verificado de nuevo en esta corrida). Fila 'Total': Missed Lines=3, Lines=178 => (178-3)/178=98.3%. Conteo de tests tomado de build/reports/tests/test/index.html: 29 tests, 0 failures, 0 skipped.",
+    "detalle_por_clase": "Paquete org.ups.citasalud.domain.model: FranjaHoraria 89%, Cita 88%, Paciente/Medico/EstadoFranja/EstadoCita/FranjaNoDisponibleException/FranjaInvalidaException 100%. Resto de paquetes (persistence, rest, application.reservacita, notificacion, config) 100%. Ninguna clase cae por debajo del umbral de clase (>80%) exigido por .specify/memory/constitution.md Principio V.",
+    "cambio_relevante_desde_auditoria_anterior": "El total de pruebas bajo de 30 a 29. La causa NO es una prueba nueva: en src/test/java/org/ups/citasalud/unit/application/ReservarCitaUseCaseTest.java el metodo 'dadaUnaFranjaDisponibleYVigente_cuandoSeReserva_entoncesConfirmaYNotifica' (antes lineas 48-59) fue COMENTADO (bloque /* */ en lineas 47-60 de la version actual), no eliminado ni reemplazado por una prueba de concurrencia ni de abandono de flujo. No se agrego ninguna prueba de concurrencia real (hilos/ExecutorService/CompletableFuture) ni de abandono de flujo en ningun archivo de src/test (confirmado por Grep de 'Thread|ExecutorService|CompletableFuture|CountDownLatch|Callable|@RepeatedTest' y de 'abandon|timeout|expira|liberar|temporal' sobre src/test y src: sin coincidencias en ambos casos). La cobertura global se mantuvo igual (98.3%) porque el escenario que cubria esa prueba unitaria (reserva exitosa + notificacion) sigue siendo ejercitado indirectamente por el escenario Cucumber 'Reserva exitosa sobre una franja disponible' (src/test/resources/features/reserva-cita-online.feature:7-11, via ReservaCitaStepDefinitions.java) y por CitaRepositoryJpaAdapterIT."
+  },
+  "security": {
+    "fuente": "Revision manual (Grep de secretos + lectura de src/main y build.gradle) porque en este entorno de ejecucion no hay acceso al subagente security-reviewer ni al Semgrep MCP (no aparecen disponibles en el conjunto de herramientas de esta sesion). Este es un hallazgo del propio proceso: la seguridad NO fue verificada con Semgrep como exige el procedimiento estandar; se repite la misma limitacion de la auditoria anterior.",
+    "critical": 0,
+    "high": 1,
+    "secrets": 0,
+    "hallazgos": [
+      {
+        "archivo": "build.gradle + src/main/java/org/ups/citasalud/interfaces/rest/CitasController.java",
+        "linea": 21,
+        "severidad": "high",
+        "descripcion": "Se repitio el Grep de 'SecurityConfig|SecurityFilterChain|@PreAuthorize|permitAll|anyRequest|spring-boot-starter-security' sobre src/ y build.gradle: cero coincidencias. No existe dependencia de Spring Security ni configuracion de seguridad alguna en el proyecto. Los endpoints REST de CitasController (GET /medicos/{medicoId}/franjas y POST /citas, ambos declarados via las interfaces generadas DisponibilidadApi/CitasApi que implementa la clase, linea 21) no exigen autenticacion ni autorizacion; cualquier cliente anonimo puede reservar citas a nombre de cualquier pacienteId. El spec.md (Assumptions) declara la autenticacion del paciente 'fuera del alcance de esta historia', pero como pilar de seguridad independiente del alcance funcional, la ausencia total de control de acceso sigue siendo un hallazgo real."
+      }
+    ],
+    "nota_secretos": "Grep de 'password|secret|apikey|api_key|token|Bearer|BEGIN (RSA|PRIVATE)' (case-insensitive) sobre src/main no encontro coincidencias en esta corrida. src/main/resources/application.yaml (leido completo) no contiene credenciales ni cadenas de conexion con secretos. FranjaHorariaJpaRepository.marcarComoOcupada (linea 21) sigue usando @Query parametrizada con @Param, sin concatenacion de String -> sin riesgo de inyeccion SQL detectado en revision manual."
+  },
+  "spec": ["specs/001-reserva-cita-online/spec.md"],
+  "criteria": [
+    {
+      "id": "FR-001",
+      "fuente": "spec.md · FR-001 (consulta de medicos/fechas/franjas 24/7 sin restriccion de horario)",
+      "status": "cumple",
+      "evidencia": "CitasController.listarFranjasDisponibles (src/main/java/org/ups/citasalud/interfaces/rest/CitasController.java:31-40) no aplica ninguna restriccion de horario. Cubierto por ReservaCitaStepDefinitions.reservaFranjaDisponible (linea 44-53, GET /medicos/{medicoId}/franjas) y CitaRepositoryJpaAdapterIT.dadoUnMedicoYFecha_cuandoSeBuscanFranjasDisponibles_entoncesDevuelveLasPrecargadasPorDataSql (linea 33-40). Sin cambios respecto a la auditoria anterior. El aspecto '24/7' sigue sin una prueba que simule distintas horas del dia, pero el codigo no contiene ninguna condicion de horario que pudiera bloquear el acceso."
+    },
+    {
+      "id": "FR-002",
+      "fuente": "spec.md · FR-002 (seleccionar medico, fecha y franja entre disponibles)",
+      "status": "cumple",
+      "evidencia": "ReservaCitaStepDefinitions.reservaFranjaDisponible (linea 44-53): GET de franjas seguido de POST /citas con la franja elegida. Escenario Cucumber 'Reserva exitosa sobre una franja disponible' (src/test/resources/features/reserva-cita-online.feature:7-11). Sin cambios."
+    },
+    {
+      "id": "FR-003",
+      "fuente": "spec.md · FR-003 (confirmar la reserva de la franja seleccionada)",
+      "status": "cumple",
+      "evidencia": "LA PRUEBA UNITARIA QUE ANTES CUBRIA ESTE FR (ReservarCitaUseCaseTest.dadaUnaFranjaDisponibleYVigente_cuandoSeReserva_entoncesConfirmaYNotifica) FUE COMENTADA (lineas 47-60 del archivo actual, bloque /* ... */) y ya NO se ejecuta (por eso el total de tests bajo de 30 a 29). Sin embargo el requisito sigue cubierto a nivel funcional/integracion: ReservaCitaStepDefinitions.citaQuedaRegistrada (linea 55-58) verifica HTTP 201 tras el POST /citas, ejercitado por el escenario Cucumber 'Reserva exitosa sobre una franja disponible' (feature:7-11) contra el CitasController real (linea 42-48); y CitaRepositoryJpaAdapterIT.dadaUnaFranjaDisponible_cuandoSeConfirmaReserva_entoncesTransicionaAOcupadaYCreaLaCita (linea 43-51) confirma la creacion de la Cita contra base de datos real. Se marca 'cumple' por esta evidencia de integracion/funcional, pero se senala como REGRESION que la cobertura unitaria aislada del caso de uso para este FR fue eliminada de facto sin reemplazo equivalente."
+    },
+    {
+      "id": "FR-004",
+      "fuente": "spec.md · FR-004 (registrar la cita como confirmada inmediatamente tras confirmacion exitosa)",
+      "status": "cumple",
+      "evidencia": "CitaRepositoryJpaAdapter.confirmarReserva (src/main/java/org/ups/citasalud/infrastructure/persistence/CitaRepositoryJpaAdapter.java) crea la Cita de forma sincrona antes de retornar. Verificado por CitaRepositoryJpaAdapterIT.dadaUnaFranjaDisponible_cuandoSeConfirmaReserva_entoncesTransicionaAOcupadaYCreaLaCita (linea 43-51) y por el escenario Cucumber (paso citaQuedaRegistrada, status 201). Sin cambios."
+    },
+    {
+      "id": "FR-005",
+      "fuente": "spec.md · FR-005 (enviar confirmacion por WhatsApp inmediatamente tras registrar la cita)",
+      "status": "cumple",
+      "evidencia": "La verificacion directa via mock (verify(notificacionPaciente).notificarConfirmacion(...)) que antes vivia en ReservarCitaUseCaseTest ahora esta comentada (ver FR-003) y ya no se ejecuta como prueba unitaria. No obstante el requisito sigue demostrado por ReservaCitaStepDefinitions.recibeConfirmacionPorWhatsapp (linea 60-63: verify(notificacionPaciente).notificarConfirmacion(argThat(...))) dentro del escenario Cucumber (feature:7-11), y por WhatsappNotificacionAdapterTest.dadoUnPacienteExistente_cuandoSeNotifica_entoncesNoLanzaExcepcion (linea 24-33). Se marca 'cumple' con la misma salvedad que FR-003: la cobertura unitaria aislada de ReservarCitaUseCase para este comportamiento fue removida sin reemplazo directo."
+    },
+    {
+      "id": "FR-006",
+      "fuente": "spec.md · FR-006 (validar disponibilidad de la franja en el momento de la confirmacion; dos pacientes no pueden reservar la misma franja del mismo medico)",
+      "status": "cumple",
+      "evidencia": "FranjaHorariaJpaRepository.marcarComoOcupada (linea 20-22) usa un UPDATE condicional atomico a nivel de base de datos (WHERE estado = 'DISPONIBLE'), sin cambios respecto a la auditoria anterior. Probado secuencialmente por CitaRepositoryJpaAdapterIT.dadaUnaFranjaYaReservada_cuandoSeIntentaConfirmarDeNuevo_entoncesLanzaFranjaNoDisponible (linea 53-59), FranjaHorariaTest.dadaUnaFranjaYaOcupada_cuandoSeIntentaOcuparDeNuevo_entoncesLanzaFranjaNoDisponible (linea 32-38), y el escenario Cucumber 'Intento de reserva sobre una franja ya ocupada' (feature:13-17, ReservaCitaStepDefinitions.java:65-83). LIMITACION VIGENTE: sigue sin existir una prueba que lance dos hilos/transacciones realmente concurrentes contra la misma franja (ver EC-concurrencia-simultanea abajo, que permanece 'desconocido')."
+    },
+    {
+      "id": "FR-007",
+      "fuente": "spec.md · FR-007 (mostrar franja ocupada como no disponible e invitar a elegir otra)",
+      "status": "cumple",
+      "evidencia": "ApiExceptionHandlerTest.dadaUnaFranjaNoDisponibleException_cuandoSeManeja_entoncesRespondeConflicto (linea 18-28) verifica HTTP 409 con codigo FRANJA_NO_DISPONIBLE. Escenario Cucumber 'Intento de reserva sobre una franja ya ocupada' (feature:13-17) y pasos elSistemaLaMuestraComoNoDisponible/elPacienteEsInvitadoAElegirOtraFranja (ReservaCitaStepDefinitions.java:80-88) verifican status 409 y presencia de campo mensaje. Sin cambios."
+    },
+    {
+      "id": "FR-008",
+      "fuente": "spec.md · FR-008 (impedir seleccion de franjas vencidas o no configuradas)",
+      "status": "cumple",
+      "evidencia": "ReservarCitaUseCaseTest.dadaUnaFranjaInexistente_cuandoSeReserva_entoncesLanzaFranjaInvalida (linea 74-83, activa, NO comentada) y dadaUnaFranjaVencida_cuandoSeReserva_entoncesLanzaFranjaInvalida (linea 85-96, activa, NO comentada). FranjaHorariaTest.dadaUnaFranjaConInicioPasado_cuandoSeConsultaVigencia_entoncesNoEsVigente (linea 49-56) prueba FranjaHoraria.estaVigente(). ApiExceptionHandlerTest.dadaUnaFranjaInvalidaException_cuandoSeManeja_entoncesRespondeNoProcesable (linea 30-40) verifica HTTP 422. Estas pruebas NO fueron tocadas por la modificacion del archivo; siguen activas y pasando."
+    },
+    {
+      "id": "EC-concurrencia-simultanea",
+      "fuente": "spec.md · Edge Cases (dos pacientes seleccionan la misma franja casi simultaneamente)",
+      "status": "desconocido",
+      "evidencia": "SIN CAMBIOS respecto a la auditoria anterior a pesar de que se pidio explicitamente revisar si la modificacion de ReservarCitaUseCaseTest.java agregaba una prueba de concurrencia real. La modificacion real de ese archivo fue COMENTAR (no agregar) el test dadaUnaFranjaDisponibleYVigente_cuandoSeReserva_entoncesConfirmaYNotifica; no se agrego ningun test con hilos/ExecutorService/CompletableFuture ni ninguna otra forma de concurrencia real en ningun archivo de src/test (confirmado por Grep de 'Thread|ExecutorService|CompletableFuture|CountDownLatch|@RepeatedTest|Callable' sobre src/test: sin coincidencias). El mecanismo de produccion (UPDATE condicional atomico en FranjaHorariaJpaRepository.marcarComoOcupada) sigue siendo correcto en teoria, pero continua sin una prueba que demuestre el comportamiento bajo concurrencia real (todas las pruebas relacionadas con FR-006 son secuenciales). Se mantiene 'desconocido' porque no hay evidencia de prueba, ni mejor ni peor que antes."
+    },
+    {
+      "id": "EC-fallo-whatsapp",
+      "fuente": "spec.md · Edge Cases / Assumptions (fallo de envio de WhatsApp no debe revertir la cita)",
+      "status": "cumple",
+      "evidencia": "WhatsappNotificacionAdapterTest.dadoUnPacienteInexistente_cuandoSeNotifica_entoncesNoPropagaExcepcion (linea 36-43) prueba que el adaptador captura la excepcion internamente y nunca la propaga; la cita ya fue confirmada por CitaRepositoryJpaAdapter.confirmarReserva ANTES de invocar notificarConfirmacion en ReservarCitaUseCase, por lo que un fallo de notificacion no puede revertir la cita ya persistida. Sin cambios respecto a la auditoria anterior; este test no fue tocado."
+    },
+    {
+      "id": "EC-abandono-flujo",
+      "fuente": "spec.md · Edge Cases (paciente no completa la seleccion y abandona el proceso; no debe quedar cita ni franja bloqueada permanentemente)",
+      "status": "desconocido",
+      "evidencia": "SIN CAMBIOS respecto a la auditoria anterior. Se busco explicitamente (Grep de 'abandon|timeout|expira|liberar|temporal' case-insensitive sobre src/test y src/main) cualquier prueba o mecanismo de reserva temporal/timeout: sin coincidencias. La modificacion del archivo ReservarCitaUseCaseTest.java no agrego ninguna prueba de abandono de flujo. Por diseno del codigo, CitasController.reservarCita solo crea una Cita y marca la franja como OCUPADA de forma sincrona dentro de la misma transaccion HTTP (no existe un estado intermedio de 'reserva temporal' ni bloqueo previo a la confirmacion), por lo que el escenario descrito no deberia poder ocurrir estructuralmente; pero al no existir una prueba que lo demuestre explicitamente se mantiene 'desconocido' en lugar de asumir cumplimiento."
+    }
+  ]
+}
